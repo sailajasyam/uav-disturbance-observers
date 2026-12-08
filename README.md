@@ -172,7 +172,12 @@ python -m unittest discover -s tests -v
 ```
 
 ```matlab
+% MATLAB unified 80-observer bank & multi-family benchmark
 run('matlab/compare_observers.m')
+run('matlab/run_all_80_observers.m')
+
+% Or call any of the 80 observers directly:
+[state, d_hat] = uav_observer_bank('TanhNLESO', struct(), pos, u_nom, dt);
 ```
 
 ## License
