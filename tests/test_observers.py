@@ -7,12 +7,18 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from uav_observers import (
+    AdaptiveNeuralObserver,
+    FalNLESO,
+    FiniteTimeESO,
     FixedTimeESO,
+    GPIOObserver,
     HighGainObserver,
+    LinearESO,
     LuenbergerObserver,
     NonlinearDisturbanceObserver,
     SuperTwistingObserver,
     TanhNLESO,
+    UDEObserver,
 )
 
 
@@ -22,18 +28,28 @@ class TestObservers(unittest.TestCase):
         pos, vel = 0.0, 0.0
         d_true = 1.2
 
-        ndo = NonlinearDisturbanceObserver(gain=12.0)
-        sto = SuperTwistingObserver(k1=10.0, k2=35.0)
-        nleso = TanhNLESO(omega_o=15.0)
-        fteso = FixedTimeESO()
+        vel_obs = [
+            NonlinearDisturbanceObserver(gain=12.0),
+            SuperTwistingObserver(k1=10.0, k2=35.0),
+            UDEObserver(tau=0.05),
+            AdaptiveNeuralObserver(num_centers=7, gamma_w=35.0, sigma_w=0.01),
+        ]
+        pos_obs = [
+            LinearESO(omega_o=15.0),
+            FalNLESO(omega_o=15.0),
+            TanhNLESO(omega_o=15.0),
+            FiniteTimeESO(),
+            FixedTimeESO(),
+            GPIOObserver(omega_o=14.0),
+        ]
 
-        ests = [0.0, 0.0, 0.0, 0.0]
+        ests = [0.0] * (len(vel_obs) + len(pos_obs))
         for _ in range(1500):  # 3 seconds
             u_nom = -pos - vel
-            ests[0] = ndo.step(vel, u_nom, dt)
-            ests[1] = sto.step(vel, u_nom, dt)
-            ests[2] = nleso.step(pos, u_nom, dt)
-            ests[3] = fteso.step(pos, u_nom, dt)
+            for i, o in enumerate(vel_obs):
+                ests[i] = o.step(vel, u_nom, dt)
+            for j, o in enumerate(pos_obs):
+                ests[len(vel_obs) + j] = o.step(pos, u_nom, dt)
             vel += dt * (u_nom + d_true)
             pos += dt * vel
 
