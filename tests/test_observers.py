@@ -7,21 +7,41 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from uav_observers import (
+    AdaptiveBandwidthESO,
     AdaptiveNeuralObserver,
+    AlphaBetaGammaObserver,
+    ArctanNLESO,
     AugmentedEKFDisturbanceObserver,
     BacksteppingDisturbanceObserver,
+    BarrierLyapunovObserver,
     CascadeESO,
+    ComplementaryFilterObserver,
+    CubatureKalmanObserver,
+    DeadbeatObserver,
+    EventTriggeredESO,
     FalNLESO,
     FiniteTimeESO,
     FixedTimeESO,
     FuzzyGainScheduledObserver,
     GPIOObserver,
+    HarmonicDisturbanceObserver,
     HighGainObserver,
+    HigherOrderSlidingModeObserver,
+    HInfinityObserver,
+    InformationFilterObserver,
     IntegralSlidingModeObserver,
     KalmanStateObserver,
     LinearESO,
     LuenbergerObserver,
     NonlinearDisturbanceObserver,
+    ParticleFilterObserver,
+    PiecewiseLinearESO,
+    PrescribedTimeESO,
+    RecursiveLeastSquaresObserver,
+    ReducedOrderESO,
+    SavitzkyGolayObserver,
+    SecondOrderSlidingModeObserver,
+    SigmoidNLESO,
     SuperTwistingObserver,
     TanhNLESO,
     TerminalSlidingModeObserver,
@@ -44,6 +64,13 @@ class TestObservers(unittest.TestCase):
             IntegralSlidingModeObserver(),
             TerminalSlidingModeObserver(),
             BacksteppingDisturbanceObserver(),
+            HInfinityObserver(),
+            SavitzkyGolayObserver(),
+            ComplementaryFilterObserver(),
+            RecursiveLeastSquaresObserver(),
+            HarmonicDisturbanceObserver(),
+            ReducedOrderESO(),
+            SecondOrderSlidingModeObserver(),
         ]
         pos_obs = [
             LinearESO(omega_o=15.0),
@@ -56,6 +83,18 @@ class TestObservers(unittest.TestCase):
             UKFDisturbanceObserver(),
             FuzzyGainScheduledObserver(),
             CascadeESO(),
+            AlphaBetaGammaObserver(),
+            CubatureKalmanObserver(),
+            InformationFilterObserver(),
+            ParticleFilterObserver(),
+            SigmoidNLESO(),
+            ArctanNLESO(),
+            PiecewiseLinearESO(),
+            AdaptiveBandwidthESO(),
+            HigherOrderSlidingModeObserver(),
+            PrescribedTimeESO(),
+            BarrierLyapunovObserver(),
+            EventTriggeredESO(),
         ]
 
         ests = [0.0] * (len(vel_obs) + len(pos_obs))
@@ -81,6 +120,7 @@ class TestObservers(unittest.TestCase):
         luen = LuenbergerObserver(A, B, C, L)
         hgo = HighGainObserver(eps=0.05)
         kf = KalmanStateObserver(dt=dt)
+        db = DeadbeatObserver()
 
         pos, vel = 1.0, -0.5
         for _ in range(1000):
@@ -88,12 +128,14 @@ class TestObservers(unittest.TestCase):
             luen.step(np.array([pos]), np.array([u]), dt)
             hgo.step(pos, u, dt)
             kf.step(pos, u, dt)
+            db.step(pos, u, dt)
             vel += dt * u
             pos += dt * vel
 
         self.assertLess(np.linalg.norm(luen.x_hat - np.array([pos, vel])), 0.05)
         self.assertLess(np.linalg.norm(hgo.x_hat - np.array([pos, vel])), 0.05)
         self.assertLess(np.linalg.norm(kf.x_hat - np.array([pos, vel])), 0.05)
+        self.assertLess(np.linalg.norm(db.x_hat - np.array([pos, vel])), 0.05)
 
 
 if __name__ == "__main__":
