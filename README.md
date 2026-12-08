@@ -14,6 +14,29 @@ where $x_1$ is position, $x_2$ is velocity, $u$ is the nominal control input, an
 
 ---
 
+## 1.5 Quick Integration Example (Plug Any Observer into a UAV Loop)
+
+All 80 observers share a clean, consistent `.step(...)` interface in Python:
+
+```python
+from uav_observers import TanhNLESO, SuperTwistingObserver, AugmentedEKFDisturbanceObserver
+
+obs = TanhNLESO(omega_o=15.0, gamma=5.0)
+dt = 0.002
+pos, vel = 0.0, 0.0
+
+for _ in range(1000):
+    u_nom = -2.0 * pos - 1.5 * vel       # Nominal PD control
+    d_hat = obs.step(pos, u_nom, dt)     # Estimate lumped disturbance
+    u_total = u_nom - d_hat              # Active disturbance rejection
+    vel += dt * (u_total + 1.2)          # 1.2 m/s^2 wind gust
+    pos += dt * vel
+```
+
+> 📖 **Deep-Dive Theory:** See [docs/OBSERVER_THEORY_AND_DESIGN.md](docs/OBSERVER_THEORY_AND_DESIGN.md) for full mathematical derivations, Lyapunov stability sketches, and practical UAV tuning rules ($\omega_o$ vs. $\omega_c$, peaking suppression, and noise filtering).
+
+---
+
 ## 2. Technical Guide by Observer Family (For Students & Scholars)
 
 ### A. Linear & Classical State Observers (`Luenberger`, `HGO`, `Kalman`, `Deadbeat`)
