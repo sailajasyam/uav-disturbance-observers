@@ -8,17 +8,25 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from uav_observers import (
     AdaptiveNeuralObserver,
+    AugmentedEKFDisturbanceObserver,
+    BacksteppingDisturbanceObserver,
+    CascadeESO,
     FalNLESO,
     FiniteTimeESO,
     FixedTimeESO,
+    FuzzyGainScheduledObserver,
     GPIOObserver,
     HighGainObserver,
+    IntegralSlidingModeObserver,
+    KalmanStateObserver,
     LinearESO,
     LuenbergerObserver,
     NonlinearDisturbanceObserver,
     SuperTwistingObserver,
     TanhNLESO,
+    TerminalSlidingModeObserver,
     UDEObserver,
+    UKFDisturbanceObserver,
 )
 
 
@@ -33,6 +41,9 @@ class TestObservers(unittest.TestCase):
             SuperTwistingObserver(k1=10.0, k2=35.0),
             UDEObserver(tau=0.05),
             AdaptiveNeuralObserver(num_centers=7, gamma_w=35.0, sigma_w=0.01),
+            IntegralSlidingModeObserver(),
+            TerminalSlidingModeObserver(),
+            BacksteppingDisturbanceObserver(),
         ]
         pos_obs = [
             LinearESO(omega_o=15.0),
@@ -41,6 +52,10 @@ class TestObservers(unittest.TestCase):
             FiniteTimeESO(),
             FixedTimeESO(),
             GPIOObserver(omega_o=14.0),
+            AugmentedEKFDisturbanceObserver(),
+            UKFDisturbanceObserver(),
+            FuzzyGainScheduledObserver(),
+            CascadeESO(),
         ]
 
         ests = [0.0] * (len(vel_obs) + len(pos_obs))
@@ -65,17 +80,20 @@ class TestObservers(unittest.TestCase):
 
         luen = LuenbergerObserver(A, B, C, L)
         hgo = HighGainObserver(eps=0.05)
+        kf = KalmanStateObserver(dt=dt)
 
         pos, vel = 1.0, -0.5
         for _ in range(1000):
             u = -pos - vel
             luen.step(np.array([pos]), np.array([u]), dt)
             hgo.step(pos, u, dt)
+            kf.step(pos, u, dt)
             vel += dt * u
             pos += dt * vel
 
         self.assertLess(np.linalg.norm(luen.x_hat - np.array([pos, vel])), 0.05)
         self.assertLess(np.linalg.norm(hgo.x_hat - np.array([pos, vel])), 0.05)
+        self.assertLess(np.linalg.norm(kf.x_hat - np.array([pos, vel])), 0.05)
 
 
 if __name__ == "__main__":
